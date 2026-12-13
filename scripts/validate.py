@@ -21,7 +21,7 @@ REQUIRED_PACKAGES = (
     "luci-theme-argon", "luci-i18n-argon-config-zh-cn",
     "luci-app-quickstart", "luci-i18n-quickstart-zh-cn", "quickstart", "luci-compat",
     "luci-app-store", "luci-lib-taskd", "luci-lib-xterm", "taskd", "tar", "xz-utils", "libuci-lua",
-    "kmod-nft-offload",
+    "kmod-nft-offload", "kmod-tcp-bbr",
     "luci-app-openclash", "dnsmasq-full", "bash", "ruby", "ruby-yaml", "unzip",
     "kmod-inet-diag", "kmod-nft-tproxy", "kmod-tun",
 )
@@ -161,7 +161,7 @@ def check_kernel(path):
         "BPF_EVENTS", "NET_NS",
     )
     modules = ("NET_SCH_INGRESS", "NET_CLS_BPF", "VETH", "NFT_QUEUE",
-               "INET_DIAG", "NFT_TPROXY", "TUN")
+               "INET_DIAG", "NFT_TPROXY", "TUN", "TCP_CONG_BBR")
     for name in built_in:
         require(config.get(f"CONFIG_{name}") == "y", f"Kernel requires CONFIG_{name}=y")
     for name in modules:
