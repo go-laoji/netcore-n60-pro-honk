@@ -10,7 +10,7 @@ trap 'rm -rf -- "$validation_dir"' EXIT
 for script in scripts/check-config.sh scripts/prepare-source.sh diy-part1.sh diy-part2.sh; do
     bash -n "$script"
 done
-for script in files/etc/uci-defaults/*; do
+for script in files/etc/uci-defaults/* files/etc/init.d/*; do
     sh -n "$script"
 done
 python3 -B scripts/customize.py config immortalwrt-netcore-n60-pro-honk.config custom.config \

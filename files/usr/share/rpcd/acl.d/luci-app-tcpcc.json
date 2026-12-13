@@ -1,0 +1,13 @@
+{
+	"luci-app-tcpcc": {
+		"description": "Manage TCP congestion control",
+		"read": {
+			"file": {
+				"/proc/sys/net/ipv4/tcp_available_congestion_control": ["read"],
+				"/proc/sys/net/ipv4/tcp_congestion_control": ["read"]
+			},
+			"uci": ["tcpcc"]
+		},
+		"write": { "uci": ["tcpcc"] }
+	}
+}

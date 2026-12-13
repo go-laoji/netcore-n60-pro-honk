@@ -21,7 +21,7 @@ REQUIRED_PACKAGES = (
     "luci-theme-argon", "luci-i18n-argon-config-zh-cn",
     "luci-app-quickstart", "luci-i18n-quickstart-zh-cn", "quickstart", "luci-compat",
     "luci-app-store", "luci-lib-taskd", "luci-lib-xterm", "taskd", "tar", "xz-utils", "libuci-lua",
-    "kmod-nft-offload",
+    "kmod-nft-offload", "kmod-tcp-bbr",
     "luci-app-openclash", "dnsmasq-full", "bash", "ruby", "ruby-yaml", "unzip",
     "kmod-inet-diag", "kmod-nft-tproxy", "kmod-tun",
 )
@@ -161,7 +161,7 @@ def check_kernel(path):
         "BPF_EVENTS", "NET_NS",
     )
     modules = ("NET_SCH_INGRESS", "NET_CLS_BPF", "VETH", "NFT_QUEUE",
-               "INET_DIAG", "NFT_TPROXY", "TUN")
+               "INET_DIAG", "NFT_TPROXY", "TUN", "TCP_CONG_BBR")
     for name in built_in:
         require(config.get(f"CONFIG_{name}") == "y", f"Kernel requires CONFIG_{name}=y")
     for name in modules:
@@ -227,12 +227,26 @@ def check_argon(path):
 
 def check_ui(path):
     check_argon(path)
+    check_tcpcc(path)
     backend = path / "usr/sbin/quickstart"
     require(backend.is_file() and backend.stat().st_mode & 0o111,
             "Quickstart executable backend is missing")
     require((path / "usr/lib/lua/luci/controller/quickstart.lua").is_file(),
             "Quickstart LuCI controller is missing")
     check_openclash(path)
+
+
+def check_tcpcc(path):
+    for name in ("etc/config/tcpcc", "www/luci-static/resources/view/tcpcc.js",
+                 "usr/share/luci/menu.d/luci-app-tcpcc.json",
+                 "usr/share/rpcd/acl.d/luci-app-tcpcc.json"):
+        require((path / name).is_file(), f"Missing TCP control file: {name}")
+    script = path / "etc/init.d/tcpcc"
+    require(script.is_file() and script.stat().st_mode & 0o111,
+            "Missing or non-executable TCP control service")
+    boot = path / "etc/rc.d/S12tcpcc"
+    require(boot.is_symlink() and boot.resolve() == script.resolve(),
+            "TCP control service must start after sysctl")
 
 
 def check_openclash(path):

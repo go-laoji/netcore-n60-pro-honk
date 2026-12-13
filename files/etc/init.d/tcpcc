@@ -1,0 +1,23 @@
+#!/bin/sh /etc/rc.common
+# Apply the LuCI selection after the system sysctl defaults (S11).
+START=12
+USE_PROCD=1
+
+service_triggers() {
+	procd_add_reload_trigger tcpcc
+}
+
+start_service() {
+	local algorithm available
+	config_load tcpcc
+	config_get algorithm main algorithm
+	available="$(sysctl -n net.ipv4.tcp_available_congestion_control)" || return 1
+	case "$algorithm" in
+		''|*[!a-zA-Z0-9_-]*) return 1 ;;
+	esac
+	case " $available " in
+		*" $algorithm "*) sysctl -qw "net.ipv4.tcp_congestion_control=$algorithm" ;;
+		*) logger -t tcpcc "Unavailable TCP algorithm: $algorithm (available: $available)"
+		   return 1 ;;
+	esac
+}

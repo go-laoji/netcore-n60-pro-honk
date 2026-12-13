@@ -10,6 +10,33 @@ import validate
 
 
 class ConfigurationRegressionTests(unittest.TestCase):
+    def test_bbr_required_in_seed_and_manifest(self):
+        seed = Path(__file__).resolve().parent.parent / "immortalwrt-netcore-n60-pro-honk.config"
+        option = "CONFIG_PACKAGE_kmod-tcp-bbr"
+        self.assertEqual(validate.read_config(seed)[option], "y")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "firmware.config"
+            path.write_text(seed.read_text().replace(f"{option}=y", f"{option}=m"))
+            with self.assertRaisesRegex(ValueError, f"Expected {option}=y"):
+                validate.check_config(path, False)
+            path.write_text("kernel - 6.12.1\n" + "".join(
+                f"{name} - 1\n" for name in validate.REQUIRED_PACKAGES if name != "kmod-tcp-bbr"
+            ))
+            with self.assertRaisesRegex(ValueError, "missing package: kmod-tcp-bbr"):
+                validate.check_manifest(path)
+
+    def test_kernel_must_support_bbr(self):
+        symbols = ("BPF BPF_SYSCALL BPF_JIT DEBUG_INFO_BTF CGROUP_BPF BPF_EVENTS NET_NS "
+                   "NET_SCH_INGRESS NET_CLS_BPF VETH NFT_QUEUE INET_DIAG NFT_TPROXY TUN")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "kernel.config"
+            config = "".join(f"CONFIG_{symbol}=y\n" for symbol in symbols.split())
+            path.write_text(config)
+            with self.assertRaisesRegex(ValueError, "CONFIG_TCP_CONG_BBR"):
+                validate.check_kernel(path)
+            path.write_text(config + "CONFIG_TCP_CONG_BBR=m\n")
+            validate.check_kernel(path)
+
     def test_kconfig_cycle_is_rejected_despite_written_configuration(self):
         # This diagnostic was followed by a successful make exit in the real run.
         with tempfile.TemporaryDirectory() as directory:

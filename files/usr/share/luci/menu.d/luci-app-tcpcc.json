@@ -1,0 +1,8 @@
+{
+	"admin/network/tcpcc": {
+		"title": "TCP 拥塞控制",
+		"order": 95,
+		"action": { "type": "view", "path": "tcpcc" },
+		"depends": { "acl": ["luci-app-tcpcc"], "uci": { "tcpcc": true } }
+	}
+}
