@@ -57,6 +57,21 @@ Actions 除检查软件包清单外，还会检查实际 rootfs 的 Argon 静态
 
 构建验收会确认管理页、可执行启动/下载脚本和默认关闭配置齐全，并拒绝固件中出现预装核心或核心压缩包。未实现自动故障切换；实际运行与切换效果仍需实机验证。
 
+### 多核中断分配与 TCP BBR
+
+固件内置 `irqbalance`、`luci-app-irqbalance` 和简体中文包 `luci-i18n-irqbalance-zh-cn`。服务沿用[上游默认配置](https://github.com/immortalwrt/packages/blob/openwrt-25.12/utils/irqbalance/files/irqbalance.config)，首次安装默认关闭。在 LuCI **服务 → irqbalance** 勾选「启用」并保存应用，确认状态为「运行中」。有网络负载时刷新页面，对比中断快照中各 CPU 的计数变化。irqbalance 在各核心间分配硬件中断，单个连接的吞吐量是否提高取决于实际负载。
+
+`kmod-tcp-bbr` 随包安装 [`/etc/sysctl.d/12-tcp-bbr.conf`](https://github.com/immortalwrt/immortalwrt/blob/openwrt-25.12/package/kernel/linux/files/sysctl-tcp-bbr.conf)，默认将路由器本机新建 TCP 连接的拥塞控制算法设为 BBR。它不会改变仅经路由器转发的终端连接所用的算法。无需安装 TurboACC 或开启流量卸载。
+
+刷机后可在 LuCI 的 ttyd 网页终端或 SSH 中检查：
+
+```sh
+sysctl net.ipv4.tcp_available_congestion_control
+sysctl net.ipv4.tcp_congestion_control
+```
+
+第一项应包含 `bbr`，第二项应为 `bbr`。如果保留旧配置后默认值不同，检查 `/etc/sysctl.conf` 中是否有覆盖项。可用 `sysctl -w net.ipv4.tcp_congestion_control=bbr` 临时切换，持久设置请编辑 `/etc/sysctl.conf`。
+
 ### TurboACC 与 UPnP
 
 当前不集成 TurboACC。它提供的是 Flow Offload、SFE、Full Cone NAT、BBR 等功能集合，不能直接视为 Honk 代理性能增强。硬件卸载/SFE 可能绕开主机上的代理处理；软件 flow offload 与 TC/eBPF 不能一概认定冲突，但当前固件组合没有兼容性和吞吐实测，因此继续保持禁用，不替换防火墙相关依赖。参考 [TurboACC 功能与安装说明](https://github.com/chenmozhijin/turboacc/blob/luci/README_EN.md)、[Honk 的 TC/eBPF 路径说明](https://github.com/Glassyiris/honk/blob/aebc0d78d567cac1cd74ee9c56674857c5441451/README.md) 和 [Linux flowtable 机制](https://docs.kernel.org/networking/nf_flowtable.html)。
@@ -71,7 +86,7 @@ Actions 准备配置时按 **Asia/Shanghai** 时区记录当次构建日期，�
 
 ## 自定义添加插件
 
-保持 ImmortalWrt `openwrt-25.12` 单源构建。日常添加插件只需编辑根目录的 `custom.config` 和可选的 `feeds.conf.custom`，无需修改基础种子或 workflow。这两个入口默认只有注释，不增加任何插件或来源。
+保持 ImmortalWrt `openwrt-25.12` 单源构建。日常添加插件只需编辑根目录的 `custom.config` 和可选的 `feeds.conf.custom`，无需修改基础种子或 workflow。`custom.config` 已选入 irqbalance、中文管理界面和 TCP BBR，`feeds.conf.custom` 默认不增加额外来源。
 
 ### 从现有 feeds 选择插件
 
