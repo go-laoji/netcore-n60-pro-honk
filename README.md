@@ -61,7 +61,9 @@ Actions 除检查软件包清单外，还会检查实际 rootfs 的 Argon 静态
 
 固件内置 `irqbalance`、`luci-app-irqbalance` 和简体中文包 `luci-i18n-irqbalance-zh-cn`。服务沿用[上游默认配置](https://github.com/immortalwrt/packages/blob/openwrt-25.12/utils/irqbalance/files/irqbalance.config)，首次安装默认关闭。在 LuCI **服务 → irqbalance** 勾选「启用」并保存应用，确认状态为「运行中」。有网络负载时刷新页面，对比中断快照中各 CPU 的计数变化。irqbalance 在各核心间分配硬件中断，单个连接的吞吐量是否提高取决于实际负载。
 
-`kmod-tcp-bbr` 随包安装 [`/etc/sysctl.d/12-tcp-bbr.conf`](https://github.com/immortalwrt/immortalwrt/blob/openwrt-25.12/package/kernel/linux/files/sysctl-tcp-bbr.conf)，默认将路由器本机新建 TCP 连接的拥塞控制算法设为 BBR。它不会改变仅经路由器转发的终端连接所用的算法。无需安装 TurboACC 或开启流量卸载。
+基础配置内置 `kmod-tcp-bbr`，默认使用 **BBR**。在 LuCI **网络 → TCP 拥塞控制** 查看当前生效算法，从内核已注册的算法中选择 BBR、CUBIC 等，点击「保存并应用」。设置对路由器本机新建的 TCP 连接生效，不改变已有连接或仅经路由器转发的终端连接。
+
+网页设置保存在 `/etc/config/tcpcc`。启动时，系统先加载 [BBR 包的默认配置](https://github.com/immortalwrt/immortalwrt/blob/openwrt-25.12/package/kernel/linux/files/sysctl-tcp-bbr.conf) 和 `/etc/sysctl.conf`，随后 `tcpcc` 应用网页选择。无需安装 TurboACC 或开启流量卸载。构建时会检查内核的 `CONFIG_TCP_CONG_BBR`、成品包清单、LuCI 页面和启动脚本。
 
 刷机后可在 LuCI 的 ttyd 网页终端或 SSH 中检查：
 
@@ -70,7 +72,7 @@ sysctl net.ipv4.tcp_available_congestion_control
 sysctl net.ipv4.tcp_congestion_control
 ```
 
-第一项应包含 `bbr`，第二项应为 `bbr`。如果保留旧配置后默认值不同，检查 `/etc/sysctl.conf` 中是否有覆盖项。可用 `sysctl -w net.ipv4.tcp_congestion_control=bbr` 临时切换，持久设置请编辑 `/etc/sysctl.conf`。
+第一项应包含 `bbr`，第二项应与网页选择一致。如果只有 `reno cubic`，先确认刷入的镜像清单包含 `kmod-tcp-bbr`，再检查 `tcp_bbr` 模块是否加载。算法不可用时，启动脚本保留当前算法，可用 `logread -e tcpcc` 查看提示。
 
 ### TurboACC 与 UPnP
 
@@ -86,7 +88,7 @@ Actions 准备配置时按 **Asia/Shanghai** 时区记录当次构建日期，�
 
 ## 自定义添加插件
 
-保持 ImmortalWrt `openwrt-25.12` 单源构建。日常添加插件只需编辑根目录的 `custom.config` 和可选的 `feeds.conf.custom`，无需修改基础种子或 workflow。`custom.config` 已选入 irqbalance、中文管理界面和 TCP BBR，`feeds.conf.custom` 默认不增加额外来源。
+保持 ImmortalWrt `openwrt-25.12` 单源构建。日常添加插件只需编辑根目录的 `custom.config` 和可选的 `feeds.conf.custom`，无需修改基础种子或 workflow。`custom.config` 已选入 irqbalance 和中文管理界面，`feeds.conf.custom` 默认不增加额外来源。
 
 ### 从现有 feeds 选择插件
 

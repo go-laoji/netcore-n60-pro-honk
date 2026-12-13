@@ -227,12 +227,26 @@ def check_argon(path):
 
 def check_ui(path):
     check_argon(path)
+    check_tcpcc(path)
     backend = path / "usr/sbin/quickstart"
     require(backend.is_file() and backend.stat().st_mode & 0o111,
             "Quickstart executable backend is missing")
     require((path / "usr/lib/lua/luci/controller/quickstart.lua").is_file(),
             "Quickstart LuCI controller is missing")
     check_openclash(path)
+
+
+def check_tcpcc(path):
+    for name in ("etc/config/tcpcc", "www/luci-static/resources/view/tcpcc.js",
+                 "usr/share/luci/menu.d/luci-app-tcpcc.json",
+                 "usr/share/rpcd/acl.d/luci-app-tcpcc.json"):
+        require((path / name).is_file(), f"Missing TCP control file: {name}")
+    script = path / "etc/init.d/tcpcc"
+    require(script.is_file() and script.stat().st_mode & 0o111,
+            "Missing or non-executable TCP control service")
+    boot = path / "etc/rc.d/S12tcpcc"
+    require(boot.is_symlink() and boot.resolve() == script.resolve(),
+            "TCP control service must start after sysctl")
 
 
 def check_openclash(path):

@@ -1,0 +1,2 @@
+config tcpcc 'main'
+	option algorithm 'bbr'
